@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gym Cost Tracker</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+      background:#0f172a;
+      color:white;
+      min-height:100vh;
+      padding:24px;
+    }
+
+    .container{
+      max-width:900px;
+      margin:0 auto;
+    }
+
+    h1{
+      font-size:36px;
+      margin-bottom:8px;
+    }
+
+    .subtitle{
+      color:#94a3b8;
+      margin-bottom:28px;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+      gap:18px;
+      margin-bottom:24px;
+    }
+
+    .card{
+      background:#1e293b;
+      border-radius:20px;
+      padding:22px;
+      box-shadow:0 4px 20px rgba(0,0,0,0.25);
+    }
+
+    .label{
+      color:#94a3b8;
+      font-size:14px;
+      margin-bottom:10px;
+    }
+
+    .value{
+      font-size:34px;
+      font-weight:700;
+    }
+
+    .green{
+      color:#22c55e;
+    }
+
+    .orange{
+      color:#f59e0b;
+    }
+
+    .blue{
+      color:#38bdf8;
+    }
+
+    .btn{
+      width:100%;
+      border:none;
+      background:#22c55e;
+      color:white;
+      font-size:18px;
+      padding:18px;
+      border-radius:16px;
+      cursor:pointer;
+      transition:0.2s;
+      font-weight:700;
+      margin-bottom:16px;
+    }
+
+    .btn:hover{
+      transform:translateY(-2px);
+      background:#16a34a;
+    }
+
+    .btn-danger{
+      background:#ef4444;
+    }
+
+    .btn-danger:hover{
+      background:#dc2626;
+    }
+
+    .history{
+      margin-top:20px;
+    }
+
+    .history-item{
+      background:#1e293b;
+      padding:16px;
+      border-radius:14px;
+      margin-bottom:10px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .message{
+      margin-top:20px;
+      padding:18px;
+      border-radius:16px;
+      background:#1d4ed8;
+      line-height:1.7;
+      font-size:16px;
+    }
+
+    .progress-bar{
+      width:100%;
+      height:16px;
+      background:#334155;
+      border-radius:999px;
+      overflow:hidden;
+      margin-top:14px;
+    }
+
+    .progress{
+      height:100%;
+      background:linear-gradient(90deg,#22c55e,#38bdf8);
+      width:0%;
+      transition:0.3s;
+    }
+
+    .small{
+      color:#94a3b8;
+      margin-top:8px;
+      font-size:14px;
+    }
+
+    .streak{
+      font-size:20px;
+      margin-top:10px;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>🏋️ Gym ROI Tracker</h1>
+  <div class="subtitle">
+    3600元年卡 · 每去一次都在降低单次成本
+  </div>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="label">累计健身次数</div>
+      <div class="value green" id="visits">0</div>
+    </div>
+
+    <div class="card">
+      <div class="label">当前单次成本</div>
+      <div class="value orange" id="cost">¥3600</div>
+    </div>
+
+    <div class="card">
+      <div class="label">距离“10元/次”目标</div>
+      <div class="value blue" id="target">还差360次</div>
+    </div>
+
+  </div>
+
+  <button class="btn" onclick="addWorkout()">
+    ✅ 今天去健身房了
+  </button>
+
+  <button class="btn btn-danger" onclick="resetData()">
+    重置数据
+  </button>
+
+  <div class="card">
+
+    <div class="label">年卡利用率</div>
+
+    <div class="progress-bar">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <div class="small" id="progressText">
+      去 120 次 ≈ 30元/次
+    </div>
+
+    <div class="streak" id="motivation">
+      今天还没训练 👀
+    </div>
+
+  </div>
+
+  <div class="message" id="message">
+    当你去第100次时，每次成本只有36元。<br>
+    第180次时，每次仅20元。<br><br>
+    高频率健身的人，不是在“消费”，是在摊薄成本并获得身体复利。
+  </div>
+
+  <div class="history">
+    <h2 style="margin-bottom:16px;">📅 健身记录</h2>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<script>
+
+const MEMBERSHIP_COST = 3600;
+
+let workoutHistory = JSON.parse(localStorage.getItem("workoutHistory")) || [];
+
+function saveData(){
+  localStorage.setItem("workoutHistory", JSON.stringify(workoutHistory));
+}
+
+function calculate(){
+
+  const visits = workoutHistory.length;
+
+  const costPerVisit = visits > 0
+    ? (MEMBERSHIP_COST / visits).toFixed(2)
+    : MEMBERSHIP_COST;
+
+  document.getElementById("visits").innerText = visits;
+
+  document.getElementById("cost").innerText =
+    `¥${costPerVisit}`;
+
+  const targetVisits = 360;
+  const remain = Math.max(targetVisits - visits,0);
+
+  document.getElementById("target").innerText =
+    remain === 0
+    ? "已达到10元/次 🎉"
+    : `还差${remain}次`;
+
+  const progressPercent = Math.min((visits / targetVisits) * 100,100);
+
+  document.getElementById("progress").style.width =
+    `${progressPercent}%`;
+
+  updateMotivation(visits);
+
+  renderHistory();
+}
+
+function updateMotivation(visits){
+
+  let text = "";
+
+  if(visits === 0){
+    text = "今天还没训练 👀";
+  }
+  else if(visits < 20){
+    text = "建立习惯阶段，比强度更重要";
+  }
+  else if(visits < 50){
+    text = "已经开始超过大部分年卡浪费者了";
+  }
+  else if(visits < 100){
+    text = "你正在把年费真正用回来";
+  }
+  else if(visits < 180){
+    text = "身体和金钱都开始进入复利区间";
+  }
+  else{
+    text = "你已经是高利用率健身玩家 🏆";
+  }
+
+  document.getElementById("motivation").innerText = text;
+}
+
+function addWorkout(){
+
+  const now = new Date();
+
+  const dateString =
+    now.getFullYear() + "-" +
+    String(now.getMonth()+1).padStart(2,"0") + "-" +
+    String(now.getDate()).padStart(2,"0") + " " +
+    String(now.getHours()).padStart(2,"0") + ":" +
+    String(now.getMinutes()).padStart(2,"0");
+
+  workoutHistory.unshift(dateString);
+
+  saveData();
+
+  calculate();
+}
+
+function renderHistory(){
+
+  const historyList = document.getElementById("historyList");
+
+  historyList.innerHTML = "";
+
+  if(workoutHistory.length === 0){
+
+    historyList.innerHTML =
+      `<div class="small">还没有记录，去完成第一次训练吧。</div>`;
+
+    return;
+  }
+
+  workoutHistory.forEach((item,index)=>{
+
+    const div = document.createElement("div");
+
+    div.className = "history-item";
+
+    const singleCost =
+      (MEMBERSHIP_COST / (workoutHistory.length - index)).toFixed(2);
+
+    div.innerHTML = `
+      <div>${item}</div>
+      <div>¥${singleCost}/次</div>
+    `;
+
+    historyList.appendChild(div);
+
+  });
+
+}
+
+function resetData(){
+
+  if(confirm("确定重置所有健身记录？")){
+
+    workoutHistory = [];
+
+    saveData();
+
+    calculate();
+  }
+}
+
+calculate();
+
+</script>
+
+</body>
+</html>
+    
+  </body>
+  
+</html>
